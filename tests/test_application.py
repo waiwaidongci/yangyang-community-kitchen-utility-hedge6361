@@ -122,3 +122,24 @@ class TransactionContracts(unittest.TestCase):
             reader.commit()
             updated = reader.execute("SELECT count(*) FROM measurements").fetchone()[0]
         self.assertEqual([before, still, updated], [1, 1, 2])
+
+    def test_declared_read_actions_bypass_writer_and_skip_audit(self):
+        def peek(db, _):
+            row = db.execute("SELECT coalesce(sum(count),0) AS total FROM measurements").fetchone()
+            return {"total": row["total"]}
+
+        app = Application(self.path, configure, {"record": record, "peek": peek},
+                          read_actions={"peek"})
+        app.dispatch("record", {"label": "north"})
+        result, replayed = app.dispatch("peek", {})
+        self.assertEqual((result, replayed), ({"total": 1}, False))
+        # The read-only path writes no audit row of its own.
+        self.assertEqual([event["action"] for event in app.recent_actions()], ["record"])
+        # Business errors raised on the read path still map to 422.
+        def broken(db, data):
+            raise KeyError("missing")
+        app.actions["broken"] = broken
+        app.read_actions.add("broken")
+        with self.assertRaises(ServiceError) as failed:
+            app.dispatch("broken", {})
+        self.assertEqual(failed.exception.status, 422)

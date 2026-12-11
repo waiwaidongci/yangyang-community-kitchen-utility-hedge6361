@@ -1,0 +1,100 @@
+[
+  {
+    "action": "register-tea-kitchen",
+    "data": {
+      "context_id": "tea-demo",
+      "kitchen": {
+        "furnaces": [
+          {"id": "f1", "peak_kw": 10, "from_at": 0, "until_at": 2000}
+        ],
+        "sockets": [
+          {"id": "s1", "furnace": "f1", "from_at": 0, "until_at": 2000, "rated_kw": 4}
+        ],
+        "pots": [
+          {"id": "pot-a", "furnace": "f1", "start_at": 100, "end_at": 400, "kw": 3},
+          {"id": "pot-b", "furnace": "f1", "start_at": 100, "end_at": 400, "kw": 3}
+        ],
+        "cases": [
+          {"case": "both", "order": 1, "cars": [
+            {"id": "tea", "kind": "tea", "socket": "s1", "arrive_at": 60, "leave_at": 300, "kw": 4, "amount": 8},
+            {"id": "meal", "kind": "meal", "socket": "s1", "arrive_at": 240, "leave_at": 420, "kw": 4, "amount": 3}
+          ]},
+          {"case": "tea_only", "order": 1, "cars": [
+            {"id": "tea", "kind": "tea", "socket": "s1", "arrive_at": 60, "leave_at": 300, "kw": 4, "amount": 8}
+          ]},
+          {"case": "meal_only", "order": 1, "cars": [
+            {"id": "meal", "kind": "meal", "socket": "s1", "arrive_at": 240, "leave_at": 420, "kw": 4, "amount": 3}
+          ]},
+          {"case": "quiet", "order": 1, "cars": []}
+        ]
+      }
+    },
+    "expect": {"created": true}
+  },
+  {
+    "action": "tea-preparation-ticket",
+    "data": {"context_id": "tea-demo"},
+    "expect": {"furnaces": [
+      {"furnace": "f1", "peak_kw": 10, "spare_kw": 4}
+    ]}
+  },
+  {
+    "action": "simulate-tea-arrival-case",
+    "data": {"context_id": "tea-demo", "case": "both", "policy": {"s1": "recallable"}},
+    "expect": {"spilled_cups": 8, "missed_meals": 0}
+  },
+  {
+    "action": "simulate-tea-arrival-case",
+    "data": {"context_id": "tea-demo", "case": "both", "policy": {"s1": "full_barrel"}},
+    "expect": {"spilled_cups": 0, "missed_meals": 3}
+  },
+  {
+    "action": "submit-tea-dispatch-record",
+    "data": {
+      "context_id": "tea-demo",
+      "record": {"total_shifts": 2, "attendance": {"tea": 1, "meal": 1}},
+      "expected_sequence": 0
+    },
+    "expect": {"sequence": 1}
+  },
+  {
+    "action": "analyze-tea-borrowing",
+    "data": {"context_id": "tea-demo", "caps": [0, 8]},
+    "expect": {"total_shifts": 2}
+  },
+  {
+    "action": "issue-tea-lending-note",
+    "data": {
+      "context_id": "tea-demo", "note_no": "tea-note-1", "socket_id": "s1",
+      "mode": "full_barrel", "issued_at": 500, "tea_cap": 0
+    },
+    "expect": {"socket_id": "s1", "replayed": false}
+  },
+  {
+    "action": "read-tea-lending-note",
+    "data": {"note_no": "tea-note-1"},
+    "expect": {"note_no": "tea-note-1", "record_sequence": 1, "superseded_by_correction": false}
+  },
+  {
+    "action": "submit-tea-dispatch-record",
+    "data": {
+      "context_id": "tea-demo",
+      "record": {
+        "total_shifts": 1, "attendance": {"tea": 1, "meal": 1},
+        "co_occurrence": [{"cars": ["tea", "meal"], "shifts": 1}]
+      },
+      "expected_sequence": 1
+    },
+    "expect": {"sequence": 2}
+  },
+  {
+    "action": "read-tea-lending-note",
+    "data": {"note_no": "tea-note-1"},
+    "expect": {"note_no": "tea-note-1", "record_sequence": 1, "superseded_by_correction": true}
+  },
+  {
+    "action": "tea-compliance-floor",
+    "data": {"context_id": "tea-demo"},
+    "expect": {"record_sequence": 2}
+  }
+]

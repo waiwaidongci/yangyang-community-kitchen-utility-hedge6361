@@ -46,6 +46,8 @@ service/             业务服务包
     dispatches.py      Create recommendations against a precise evidence revision and release only current clean plans.
     inventory.py       Compile source rows into immutable releases and activate them conditionally.
     kitchen_load.py    Rank complete public-kitchen preparation alternatives under doorway and load budgets.
+    tea_borrow.py      Tea-cart power borrowing: headroom tickets, arrival simulation, record bounds, lending contracts.
+    tea_service.py     Persistent lending-note register, late dispatch corrections and immutable note readback.
     observations.py    Ingest ordered, immutable snapshots of measurements made during one operation.
     workflow.py        Connect measured operation evidence to incident reports and live decisions.
 tests/               领域规则、持久化、HTTP 与 CLI 的回归测试
